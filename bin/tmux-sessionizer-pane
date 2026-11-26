@@ -16,7 +16,13 @@ fi
 window_name=$(basename "$selected" | tr . _)
 
 if [[ -n $TMUX ]]; then
-    tmux split-window -h -c "$selected"
+    # First split is side by side; once the window is already split, stack
+    # the new pane horizontally inside the active pane.
+    if [[ $(tmux display-message -p '#{window_panes}') -gt 1 ]]; then
+        tmux split-window -v -c "$selected"
+    else
+        tmux split-window -h -c "$selected"
+    fi
 else
     tmux new-session -A -s "$window_name" -c "$selected"
 fi
