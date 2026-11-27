@@ -16,6 +16,16 @@ bat_command() {
   fi
 }
 
+preview_path() {
+  local file="$1"
+
+  if [[ "$file" = /* ]]; then
+    printf 'Path: %s\n\n' "$file"
+  else
+    printf 'Path: %s/%s\n\n' "$PWD" "${file#./}"
+  fi
+}
+
 preview_file() {
   local file="${1:-}"
   local bat_cmd
@@ -23,6 +33,8 @@ preview_file() {
   if [[ -z "$file" ]]; then
     exit 0
   fi
+
+  preview_path "$file"
 
   if bat_cmd="$(bat_command)"; then
     "$bat_cmd" --color=always --theme='Nord' --style=numbers --line-range=:160 -- "$file" 2>/dev/null
@@ -47,6 +59,8 @@ preview_match() {
 
   start=$((line > 8 ? line - 8 : 1))
   end=$((line + 80))
+
+  preview_path "$file"
 
   if bat_cmd="$(bat_command)"; then
     "$bat_cmd" --color=always --theme='Nord' --style=numbers --highlight-line "$line" --line-range "$start:$end" -- "$file" 2>/dev/null
@@ -114,7 +128,7 @@ pick_file() {
       --layout=reverse \
       --border=none \
       --preview="$preview_script --preview-file {}" \
-      --preview-window='right:60%:wrap'
+      --preview-window='right:60%:wrap,<80(down:50%:wrap)'
   )"
   fzf_status=$?
   set -e
@@ -152,7 +166,7 @@ search_content() {
       --delimiter=':' \
       --bind "change:reload:rg --column --line-number --no-heading --color=never --smart-case --hidden --glob '!.git/*' {q} || true" \
       --preview="$preview_script --preview-match {1} {2}" \
-      --preview-window='right:60%:wrap'
+      --preview-window='right:60%:wrap,<80(down:50%:wrap)'
   )"
   fzf_status=$?
   set -e
