@@ -4,7 +4,11 @@ set -euo pipefail
 mode="${1:-files}"
 target_pane="${TMUX_FZF_TARGET_PANE:-}"
 preview_script="$HOME/.local/bin/tmux-fzf-open-file"
-fzf_colors='bg:#151820,bg+:#3b4252,fg:#d8dee9,fg+:#eceff4,pointer:#88c0d0,marker:#a3be8c,prompt:#88c0d0,info:#81a1c1,header:#81a1c1,border:#4c566a'
+
+# tmux popups do not always inherit the shell's shared fzf options.
+if [[ -z ${FZF_DEFAULT_OPTS_FILE:-} && -r $HOME/.config/fzf/fzfrc ]]; then
+  export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
+fi
 
 bat_command() {
   if command -v bat >/dev/null 2>&1; then
@@ -124,7 +128,6 @@ pick_file() {
     set +o pipefail
     list_files | fzf \
       --prompt='Open file> ' \
-      --color="$fzf_colors" \
       --layout=reverse \
       --border=none \
       --preview="$preview_script --preview-file {}" \
@@ -160,7 +163,6 @@ search_content() {
     fzf \
       --disabled \
       --prompt='Search text> ' \
-      --color="$fzf_colors" \
       --layout=reverse \
       --border=none \
       --delimiter=':' \

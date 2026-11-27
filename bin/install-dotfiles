@@ -263,6 +263,7 @@ for entry in \
   .vimrc \
   .vimrc.d \
   .config/ghostty/config.ghostty \
+  .config/fzf/fzfrc \
   .config/vicinae/themes/deep-nord.toml; do
   link_entry "$entry"
 done
