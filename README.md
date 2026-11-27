@@ -4,8 +4,8 @@ Install the shared shell, tmux, Vim, Ghostty, Vicinae and VS Code configuration
 on a fresh Fedora or macOS machine:
 
 ```bash
-git clone https://github.com/ricardofalchi/.dotfiles.git ~/git/.dotfiles
-cd ~/git/.dotfiles
+git clone https://github.com/ricardofalc/.dotfiles.git ~/git/personal/.dotfiles
+cd ~/git/personal/.dotfiles
 ./bin/install-dotfiles
 ```
 
