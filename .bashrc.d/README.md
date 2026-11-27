@@ -4,6 +4,11 @@
 
 Put shared shell config here. Put work-specific config in `~/.bashrc.local`.
 
+`05-history.bash` appends every command to `~/.bash_history` as soon as it
+runs, so history from all tmux panes survives closing them. A running shell
+keeps its own up-arrow history; new shells load the combined file. The file is
+capped at 50,000 lines. Commands that start with a space are not saved.
+
 `40-kubeconfig.bash` provides `kubeconfig_select` and `kubeconfig_clear` for
 choosing a kubeconfig in the current shell. In tmux, the selected context is
 shown for that pane only. `kubectl` requires a selected kubeconfig unless an
