@@ -1,0 +1,45 @@
+# Machine-specific Git config. Copy to ~/.gitconfig.local and adjust.
+# ~/.gitconfig includes this file last, so it overrides the shared defaults.
+
+# Unsigned by default; the conditional includes below enable signing.
+[commit]
+    gpgsign = false
+
+# Personal GitHub repositories, matched on the remote URL so the rule works
+# wherever the repository is cloned.
+[includeIf "hasconfig:remote.*.url:git@github.com:ricardofalc/**"]
+    path = ~/.gitconfig.github
+[includeIf "hasconfig:remote.*.url:https://github.com/ricardofalc/**"]
+    path = ~/.gitconfig.github
+
+# Work repositories. The trailing slash includes repositories in all nested
+# group directories.
+[includeIf "gitdir:~/git/gitlab/"]
+    path = ~/.gitconfig.work
+[includeIf "gitdir:~/git/ado/"]
+    path = ~/.gitconfig.work
+
+# Example ~/.gitconfig.github (SSH signing; add the key to GitHub as a
+# signing key, and to ~/.ssh/allowed_signers for local verification):
+#
+#   [user]
+#       signingkey = ~/.ssh/<personal-github-key>.pub
+#   [gpg]
+#       format = ssh
+#   [gpg "ssh"]
+#       allowedSignersFile = ~/.ssh/allowed_signers
+#   [commit]
+#       gpgsign = true
+#
+# Example ~/.gitconfig.work (GPG signing). Set gpg.format explicitly so a
+# personal SSH signing setup can never leak into work repositories:
+#
+#   [user]
+#       name = <work name>
+#       email = <work email>
+#       signingkey = <GPG key ID>
+#   [gpg]
+#       format = openpgp
+#       program = gpg
+#   [commit]
+#       gpgsign = true

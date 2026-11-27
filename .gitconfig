@@ -1,3 +1,17 @@
+# Shared Git config, linked to ~/.gitconfig by bin/install-dotfiles.
+#
+# Load order (later values win):
+#   1. This file: shared identity and defaults for every machine.
+#   2. ~/.gitconfig.local (not in this repo, see .gitconfig.local.example):
+#      machine-specific defaults, loaded through [include] at the end.
+#      It disables commit signing by default and conditionally loads:
+#      - ~/.gitconfig.github for repositories with a github.com/ricardofalc
+#        remote: SSH commit signing with the personal GitHub key.
+#      - ~/.gitconfig.work for repositories under ~/git/gitlab/ and
+#        ~/git/ado/: work identity and GPG (openpgp) signing.
+#
+# Keep signing keys, work identities and machine paths out of this file.
+
 [user]
 name = ricardofalc 
 email = ricardo@falchi.dev
@@ -25,7 +39,20 @@ email = ricardo@falchi.dev
 	hooksPath = ~/.git_hooks/
 [push]
 	autoSetupRemote = true
-	autoSetupRemote = true
+[pull]
+	# Rebase local commits onto the branch's own upstream instead of merging.
+	rebase = true
+[rebase]
+	autoStash = true
+[fetch]
+	prune = true
+[rerere]
+	# Reuse recorded conflict resolutions.
+	enabled = true
+[merge]
+	conflictStyle = zdiff3
+[branch]
+	sort = -committerdate
 [color]
     ui = auto
 [pager]
