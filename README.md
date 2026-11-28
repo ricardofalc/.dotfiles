@@ -11,8 +11,8 @@ cd ~/git/personal/.dotfiles
 
 Use `--minimal` to link the configuration without installing packages or
 optional integrations. Use `--full` to explicitly install the complete local
-workstation and platform-tooling setup; the default remains full for backward
-compatibility.
+workstation and platform-tooling setup, including TPM and the configured tmux
+plugins; the default remains full for backward compatibility.
 
 The installer makes timestamped backups before replacing existing files. On
 macOS it installs Homebrew Bash and makes it the default login shell. Use

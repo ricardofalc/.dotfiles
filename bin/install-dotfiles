@@ -96,7 +96,7 @@ install_homebrew_packages() {
     exit 1
   fi
 
-  run brew install bash tmux fzf ripgrep bat vim rsync shellcheck
+  run brew install bash git tmux fzf ripgrep bat vim rsync shellcheck
   run brew install --cask ghostty
 }
 
@@ -106,7 +106,7 @@ install_fedora_packages() {
     exit 1
   fi
 
-  run sudo dnf install -y bash tmux fzf ripgrep bat vim-enhanced rsync wl-clipboard curl dnf-plugins-core
+  run sudo dnf install -y bash git tmux fzf ripgrep bat vim-enhanced rsync wl-clipboard curl dnf-plugins-core
   run sudo dnf copr enable -y quadratech188/vicinae
   run sudo dnf install -y vicinae
 }
@@ -180,6 +180,39 @@ install_vicinae_config() {
     printf 'Preserved existing Vicinae settings at %s\n' "$settings_file"
   fi
 
+}
+
+install_tmux_plugins() {
+  local plugin_root="$home_dir/.tmux/plugins"
+  local plugin_name plugin_url plugin_dir
+
+  if ! command -v git >/dev/null 2>&1; then
+    printf 'Git is required to install tmux plugins.\n' >&2
+    return 1
+  fi
+
+  run mkdir -p "$plugin_root"
+
+  for plugin_name in tpm tmux-resurrect tmux-continuum; do
+    case "$plugin_name" in
+      tpm) plugin_url=https://github.com/tmux-plugins/tpm.git ;;
+      tmux-resurrect) plugin_url=https://github.com/tmux-plugins/tmux-resurrect.git ;;
+      tmux-continuum) plugin_url=https://github.com/tmux-plugins/tmux-continuum.git ;;
+    esac
+
+    plugin_dir="$plugin_root/$plugin_name"
+    if [ -d "$plugin_dir/.git" ]; then
+      printf 'tmux plugin already present: %s\n' "$plugin_name"
+      continue
+    fi
+    if [ -e "$plugin_dir" ] || [ -L "$plugin_dir" ]; then
+      printf 'Cannot install tmux plugin; path already exists: %s\n' "$plugin_dir" >&2
+      return 1
+    fi
+
+    run git clone --depth 1 "$plugin_url" "$plugin_dir"
+    printf 'Installed tmux plugin: %s\n' "$plugin_name"
+  done
 }
 
 configure_gnome_vicinae_shortcut() {
@@ -323,6 +356,10 @@ elif [ "$install_profile" = full ]; then
   else
     printf 'Vicinae installed without GNOME autostart/shortcut; start it manually with: systemctl --user start vicinae.service\n'
   fi
+fi
+
+if [ "$install_profile" = full ]; then
+  install_tmux_plugins
 fi
 
 if [ "$install_profile" = full ] && [ "$skip_devops_tools" -eq 0 ]; then

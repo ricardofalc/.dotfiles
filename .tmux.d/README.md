@@ -17,7 +17,8 @@ and contents are not stored in tmux's environment.
 
 ## Session persistence
 
-TPM loads `tmux-resurrect` and `tmux-continuum` after the theme. Continuum saves
+The full dotfiles installer installs TPM, `tmux-resurrect` and
+`tmux-continuum` after the theme. Continuum saves
 the tmux layout periodically (15 minutes by default) and restores the last
 snapshot when a new tmux server starts. Pane scrollback is included. tmux is
 not automatically started at login: open a terminal and start tmux after a
@@ -29,7 +30,9 @@ command lines. Keep this directory private and outside version control. The
 layout, directories and scrollback can be restored, but process memory and
 network connections cannot; some supported programs may be started again.
 
-On a new machine, install TPM, reload the tmux config and press `prefix + I`:
+On a new machine, `--full` installs the configured repositories. If you use
+`--minimal` or install the plugins manually, install TPM, reload the tmux config
+and press `prefix + I`:
 
 ```bash
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
