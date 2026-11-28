@@ -14,6 +14,29 @@ macOS it installs Homebrew Bash and makes it the default login shell. Use
 `--no-shell-change` to keep the current shell, `--skip-devops-tools` to skip
 the extra DevOps tooling, or `--dry-run` to inspect the actions first.
 
+## Philosophy
+
+This repository has a minimal, portable Unix-oriented core plus optional shared
+tooling for infrastructure, platform engineering and developer enablement. It
+is intended to remain useful in restricted Linux and SSH environments, while
+additional tools can make local development and platform work faster.
+
+Useful generic tooling belongs in this repository. The portable core must not
+depend on it, but the tooling itself should remain available and versioned here.
+
+Shared configuration should be safe to use across machines and workplaces.
+Machine-specific, personal, secret and employer-related settings belong in
+local override files such as `~/.bashrc.local`, `~/.vimrc.local`,
+`~/.tmux.local.conf` and `~/.tmux.after.conf`; these files are intentionally not
+committed.
+
+For example, generic Kubernetes helpers and fzf/tmux workflows belong here;
+internal cluster paths, employer aliases, credentials and private repository
+locations belong in local overrides.
+
+See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) for the design rationale and
+[AGENTS.md](AGENTS.md) for repository guidance.
+
 On Fedora, the installer installs Vicinae from its COPR repository, keeps any
 existing launcher installed, installs and enables the official Vicinae GNOME
 extension when GNOME is detected, configures the Deep Nord theme, and pins
