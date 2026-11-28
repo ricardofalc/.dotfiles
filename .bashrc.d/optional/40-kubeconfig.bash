@@ -241,6 +241,3 @@ kubectl() {
 
   return "$kubectl_status"
 }
-
-# The completion framework is loaded after this file in ~/.bashrc.local.
-complete -o default -F __start_kubectl k 2>/dev/null || true

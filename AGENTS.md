@@ -92,6 +92,8 @@ When changing this repository:
 - Preserve existing local override mechanisms.
 - Avoid changing default behavior merely to support one workstation or employer.
 - Keep installation idempotent and protect existing files with backups.
+- Keep `--minimal` suitable for restricted environments and `--full` suitable
+  for a complete local workstation setup.
 - Do not turn the repository into a full workstation provisioning framework
   unless explicitly requested.
 

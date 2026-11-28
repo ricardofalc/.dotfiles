@@ -8,6 +8,8 @@ dry_run=0
 skip_shell_change=0
 skip_devops_tools=0
 enable_vicinae_gnome_shortcut=0
+install_profile=full
+profile_explicit=0
 
 usage() {
   cat <<'EOF'
@@ -17,6 +19,8 @@ Install this repository on Fedora or macOS.
 
 Options:
   --dry-run             Show actions without changing the system
+  --minimal             Link configuration only; install no packages or extras
+  --full                Install the complete local workstation/tooling setup
   --no-shell-change     Keep the current login shell on macOS
   --skip-devops-tools   Do not run bin/install-devops-tools
   --enable-vicinae-gnome-shortcut
@@ -28,6 +32,22 @@ EOF
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run) dry_run=1 ;;
+    --minimal)
+      if [ "$profile_explicit" -eq 1 ]; then
+        printf 'Choose only one of --minimal or --full.\n' >&2
+        exit 2
+      fi
+      install_profile=minimal
+      profile_explicit=1
+      ;;
+    --full)
+      if [ "$profile_explicit" -eq 1 ]; then
+        printf 'Choose only one of --minimal or --full.\n' >&2
+        exit 2
+      fi
+      install_profile=full
+      profile_explicit=1
+      ;;
     --no-shell-change) skip_shell_change=1 ;;
     --skip-devops-tools) skip_devops_tools=1 ;;
     --enable-vicinae-gnome-shortcut) enable_vicinae_gnome_shortcut=1 ;;
@@ -235,22 +255,26 @@ configure_macos_bash() {
   fi
 }
 
-case "$(uname -s)" in
-  Darwin)
-    install_homebrew_packages
-    ;;
-  Linux)
-    if [ ! -f /etc/fedora-release ]; then
-      printf 'Linux was detected, but this installer is intended for Fedora.\n' >&2
+if [ "$install_profile" = full ]; then
+  case "$(uname -s)" in
+    Darwin)
+      install_homebrew_packages
+      ;;
+    Linux)
+      if [ ! -f /etc/fedora-release ]; then
+        printf 'Linux was detected, but this installer is intended for Fedora.\n' >&2
+        exit 1
+      fi
+      install_fedora_packages
+      ;;
+    *)
+      printf 'Unsupported operating system: %s\n' "$(uname -s)" >&2
       exit 1
-    fi
-    install_fedora_packages
-    ;;
-  *)
-    printf 'Unsupported operating system: %s\n' "$(uname -s)" >&2
-    exit 1
-    ;;
-esac
+      ;;
+  esac
+else
+  printf 'Minimal profile selected: skipping package installation and optional integrations.\n'
+fi
 
 for entry in \
   .bashrc \
@@ -262,11 +286,18 @@ for entry in \
   .tmux.d \
   .vimrc \
   .vimrc.d \
-  .config/ghostty/config.ghostty \
-  .config/fzf/fzfrc \
-  .config/vicinae/themes/deep-nord.toml; do
+  ; do
   link_entry "$entry"
 done
+
+if [ "$install_profile" = full ]; then
+  for entry in \
+    .config/ghostty/config.ghostty \
+    .config/fzf/fzfrc \
+    .config/vicinae/themes/deep-nord.toml; do
+    link_entry "$entry"
+  done
+fi
 
 run mkdir -p "$home_dir/.local/bin"
 for source_file in "$dotfiles_root"/bin/*; do
@@ -281,9 +312,9 @@ for source_file in "$dotfiles_root"/bin/*; do
   printf 'Linked %s\n' "$target"
 done
 
-if [ "$(uname -s)" = Darwin ]; then
+if [ "$install_profile" = full ] && [ "$(uname -s)" = Darwin ]; then
   configure_macos_bash
-else
+elif [ "$install_profile" = full ]; then
   install_vicinae_config
   install_vicinae_gnome_extension
   if [ "$enable_vicinae_gnome_shortcut" -eq 1 ]; then
@@ -294,13 +325,13 @@ else
   fi
 fi
 
-if [ "$skip_devops_tools" -eq 0 ]; then
+if [ "$install_profile" = full ] && [ "$skip_devops_tools" -eq 0 ]; then
   run "$dotfiles_root/bin/install-devops-tools"
 fi
 
-if command -v code >/dev/null 2>&1; then
+if [ "$install_profile" = full ] && command -v code >/dev/null 2>&1; then
   run "$dotfiles_root/bin/install-vscode-config"
-else
+elif [ "$install_profile" = full ]; then
   printf 'Warning: code CLI not found; skipped VS Code settings and extensions.\n'
 fi
 

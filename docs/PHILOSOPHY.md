@@ -37,6 +37,18 @@ files. This includes kubeconfig locations, internal hosts, work aliases,
 credentials, signing keys and private repository paths. Local context may
 configure shared tooling, but should not be required to understand it.
 
+## Installation profiles
+
+The installer exposes the same distinction operationally:
+
+- `--minimal` links the portable configuration without installing packages or
+  desktop, DevOps or editor integrations;
+- `--full` installs the complete local workstation and platform-tooling setup;
+- no profile flag preserves the full-install behavior for compatibility.
+
+The optional tooling remains in the repository in both cases. The profile only
+controls what the installer changes on the machine.
+
 ## Shared configuration and local context
 
 The repository contains configuration that is broadly portable and safe to

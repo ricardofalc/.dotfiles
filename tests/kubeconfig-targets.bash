@@ -16,8 +16,8 @@ MOCK
 chmod +x "$fixture/bin/kubectl"
 export PATH="$fixture/bin:$PATH" HOME="$fixture/home" TEST_LOG="$fixture/call"
 unset TMUX_PANE KUBECONFIG KUBE_NAMESPACE
-# shellcheck source=.bashrc.d/40-kubeconfig.bash
-source "$root/.bashrc.d/40-kubeconfig.bash"
+# shellcheck source=.bashrc.d/optional/40-kubeconfig.bash
+source "$root/.bashrc.d/optional/40-kubeconfig.bash"
 
 # No target remains blocked and never invokes the executable.
 if kubectl get pods 2>/dev/null; then exit 1; fi

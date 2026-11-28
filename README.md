@@ -9,6 +9,11 @@ cd ~/git/personal/.dotfiles
 ./bin/install-dotfiles
 ```
 
+Use `--minimal` to link the configuration without installing packages or
+optional integrations. Use `--full` to explicitly install the complete local
+workstation and platform-tooling setup; the default remains full for backward
+compatibility.
+
 The installer makes timestamped backups before replacing existing files. On
 macOS it installs Homebrew Bash and makes it the default login shell. Use
 `--no-shell-change` to keep the current shell, `--skip-devops-tools` to skip
