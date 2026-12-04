@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
+# prefix + f: pick a Git repository under ~/git and open it in a new window.
+# --pick prints the chosen path only; tmux-sessionizer-pane uses that.
 
 # tmux popups do not always inherit the shell's shared fzf options.
 if [[ -z ${FZF_DEFAULT_OPTS_FILE:-} && -r $HOME/.config/fzf/fzfrc ]]; then
     export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
 fi
 
+pick_repo() {
+    "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/git-repos" \
+        | fzf --ansi --delimiter='\t' --with-nth=2 --prompt='Project> ' \
+            --preview="git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)'" \
+            --preview-window='right,50%,<60(down,40%)' \
+        | cut -f1
+}
+
+if [[ ${1:-} == --pick ]]; then
+    pick_repo
+    exit 0
+fi
+
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    # Show Git repository roots at any depth, without descending into repos.
-    selected=$(find "$HOME/git" -type d -name .git -prune -print 2>/dev/null \
-        | sed 's#/.git$##' | sort | fzf)
+    selected=$(pick_repo)
 fi
 
 if [[ -z $selected ]]; then

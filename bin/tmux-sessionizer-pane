@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
-
-# tmux popups do not always inherit the shell's shared fzf options.
-if [[ -z ${FZF_DEFAULT_OPTS_FILE:-} && -r $HOME/.config/fzf/fzfrc ]]; then
-    export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
-fi
+# prefix + Ctrl-f: pick a Git repository and open it in a new pane.
 
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    # Show Git repository roots at any depth, without descending into repos.
-    selected=$(find "$HOME/git" -type d -name .git -prune -print 2>/dev/null \
-        | sed 's#/.git$##' | sort | fzf)
+    selected=$("$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/tmux-sessionizer" --pick)
 fi
 
 if [[ -z $selected ]]; then
