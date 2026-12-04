@@ -1,0 +1,38 @@
+# workmux: Git worktrees with a coding agent per tmux window.
+# Docs: https://workmux.dev/guide/configuration
+
+agent: opencode
+
+# Plain status icons, no Nerd Font glyphs.
+nerdfont: false
+
+# .tmux.d/theme.conf renders @workmux_status itself, so workmux must not
+# rewrite window-status-format.
+status_format: false
+
+# Dashboard in Gruvbox Dark Hard, matching tmux and Ghostty.
+theme:
+  mode: dark
+  custom:
+    current_row_bg: "#3c3836"
+    highlight_row_bg: "#282828"
+    current_worktree_fg: "#8ec07c"
+    dimmed: "#7c6f64"
+    text: "#ebdbb2"
+    border: "#504945"
+    help_border: "#665c54"
+    help_muted: "#a89984"
+    header: "#a89984"
+    keycap: "#fe8019"
+    info: "#83a598"
+    success: "#b8bb26"
+    warning: "#fabd2f"
+    danger: "#fb4934"
+    accent: "#fabd2f"
+
+# Repositories use AGENTS.md rather than CLAUDE.md, so set the layout
+# explicitly: the agent with focus, and a shell beside it.
+panes:
+  - command: <agent>
+    focus: true
+  - split: horizontal
