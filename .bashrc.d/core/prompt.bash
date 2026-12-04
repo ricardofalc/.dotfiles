@@ -31,10 +31,16 @@ GIT_PS1_SHOWDIRTYSTATE=1
 GIT_PS1_SHOWUPSTREAM=auto
 PROMPT_DIRTRIM=3
 
-# ANSI colors, so the terminal theme decides the exact shades.
+# ANSI colors, so the terminal theme decides the exact shades. Gruvbox orange
+# is not one of them: true color where the terminal reports it, else the
+# nearest of the 256 colors.
+orange='38;5;208'
+case ${COLORTERM:-} in truecolor | 24bit) orange='38;2;254;128;25' ;; esac
 PS1=
 if [ -n "${SSH_CONNECTION:-}" ] || [ "$EUID" -eq 0 ]; then
   PS1='\[\e[94m\]\u\[\e[90m\]@\[\e[94m\]\h '
 fi
-# Blue path: Gruvbox aqua reads as green and clashes with red git output.
-PS1+='\[\e[90m\]\t \[\e[94m\]\w\[\e[93m\]$(__git_ps1 " (%s)")\[\e[m\]\n\$ '
+# Yellow path and orange Git state, so the prompt never puts green next to
+# red Git output.
+PS1+='\[\e[90m\]\t \[\e[93m\]\w\[\e['"$orange"'m\]$(__git_ps1 " (%s)")\[\e[m\]\n\$ '
+unset orange
