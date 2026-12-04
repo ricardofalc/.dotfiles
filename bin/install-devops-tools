@@ -40,8 +40,14 @@ case "$(uname -s)" in
       curl -fsSL https://fluxcd.io/install.sh | sudo bash
     fi
     if ! command -v packer >/dev/null 2>&1; then
-      sudo dnf config-manager --add-repo \
-        https://rpm.releases.hashicorp.com/fedora/hashicorp.repo
+      if [ ! -f /etc/yum.repos.d/hashicorp.repo ]; then
+        repo_url=https://rpm.releases.hashicorp.com/fedora/hashicorp.repo
+        if command -v dnf5 >/dev/null 2>&1; then
+          sudo dnf5 config-manager addrepo --from-repofile="$repo_url"
+        else
+          sudo dnf config-manager --add-repo "$repo_url"
+        fi
+      fi
       sudo dnf install -y packer
     fi
     ;;
