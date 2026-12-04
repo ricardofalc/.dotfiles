@@ -36,5 +36,5 @@ PS1=
 if [ -n "${SSH_CONNECTION:-}" ] || [ "$EUID" -eq 0 ]; then
   PS1='\[\e[94m\]\u\[\e[90m\]@\[\e[94m\]\h '
 fi
-# Aqua path, like YAML keys in Gruvbox; green stays reserved for diff additions.
-PS1+='\[\e[90m\]\t \[\e[96m\]\w\[\e[93m\]$(__git_ps1 " (%s)")\[\e[m\]\n\$ '
+# Blue path: Gruvbox aqua reads as green and clashes with red git output.
+PS1+='\[\e[90m\]\t \[\e[94m\]\w\[\e[93m\]$(__git_ps1 " (%s)")\[\e[m\]\n\$ '
