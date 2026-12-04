@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Install and configure Vicinae on Fedora. Called by install-dotfiles --full.
+set -euo pipefail
+
+dotfiles_root="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
+dry_run=0
+enable_gnome_shortcut=0
+
+usage() {
+  cat <<'EOF'
+Usage: install-vicinae [--dry-run] [--enable-gnome-shortcut]
+
+Install Vicinae from COPR, its GNOME extension when GNOME runs, and default
+settings with the bundled Gruvbox Dark theme. --enable-gnome-shortcut binds
+Alt+Space and enables the user service.
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --enable-gnome-shortcut) enable_gnome_shortcut=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+run() {
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+install_package() {
+  run sudo dnf install -y dnf-plugins-core
+  run sudo dnf copr enable -y quadratech188/vicinae
+  run sudo dnf install -y vicinae
+}
+
+install_gnome_extension() {
+  local desktop_session="${XDG_CURRENT_DESKTOP:-} ${XDG_SESSION_DESKTOP:-} ${DESKTOP_SESSION:-}"
+  local extension_uuid="vicinae@dagimg-dot"
+  local api_url="https://api.github.com/repos/vicinaehq/gnome-extension/releases/latest"
+  local download_url temp_dir extension_zip
+
+  if [[ "$desktop_session" != *GNOME* ]] || ! command -v gnome-extensions >/dev/null 2>&1; then
+    printf 'GNOME not detected; skipped Vicinae GNOME extension.\n'
+    return
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    printf 'Warning: curl not found; skipped Vicinae GNOME extension.\n' >&2
+    return
+  fi
+
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ download the latest Vicinae GNOME extension\n'
+    printf '+ gnome-extensions install --force <vicinae-extension>.shell-extension.zip\n'
+    printf '+ gnome-extensions enable %s\n' "$extension_uuid"
+    return
+  fi
+
+  if gnome-extensions list | grep -Fqx "$extension_uuid"; then
+    gnome-extensions enable "$extension_uuid"
+    printf 'Vicinae GNOME extension is already installed and enabled.\n'
+    return
+  fi
+
+  if ! download_url="$(curl --fail --silent --show-error "$api_url" \
+    | sed -n 's/.*"browser_download_url": "\([^"]*\.shell-extension[^\"]*\.zip\)".*/\1/p' \
+    | head -n 1)"; then
+    printf 'Warning: could not query the Vicinae GNOME extension release.\n' >&2
+    return
+  fi
+  if [ -z "$download_url" ]; then
+    printf 'Warning: could not find the Vicinae GNOME extension release asset.\n' >&2
+    return
+  fi
+
+  temp_dir="$(mktemp -d)"
+  extension_zip="$temp_dir/vicinae.shell-extension.zip"
+  trap 'rm -rf -- "$temp_dir"' RETURN
+  curl --fail --silent --show-error --location "$download_url" --output "$extension_zip"
+  gnome-extensions install --force "$extension_zip"
+  if ! gnome-extensions enable "$extension_uuid"; then
+    printf 'GNOME must be restarted before the Vicinae extension can be enabled. Log out/in, then run this installer again.\n' >&2
+  fi
+  trap - RETURN
+  rm -rf -- "$temp_dir"
+  printf 'Installed and enabled the Vicinae GNOME extension. Log out/in if GNOME does not activate it immediately.\n'
+}
+
+install_settings() {
+  local vicinae_dir="$HOME/.config/vicinae"
+  local settings_file="$vicinae_dir/settings.json"
+  local settings_example="$dotfiles_root/.config/vicinae/settings.json.example"
+
+  run mkdir -p "$vicinae_dir"
+
+  if [ ! -e "$settings_file" ] && [ ! -L "$settings_file" ]; then
+    run cp -- "$settings_example" "$settings_file"
+    run chmod 600 "$settings_file"
+    printf 'Created writable Vicinae settings at %s\n' "$settings_file"
+  else
+    printf 'Preserved existing Vicinae settings at %s\n' "$settings_file"
+  fi
+}
+
+configure_gnome_shortcut() {
+  local keybindings_schema="org.gnome.settings-daemon.plugins.media-keys"
+  local keybindings_key="custom-keybindings"
+  local keybinding_path="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
+  local custom_keybinding_schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:${keybinding_path}"
+  local current_keybindings updated_keybindings
+
+  if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'Warning: gsettings not found; configure Alt+Space manually for Vicinae.\n' >&2
+    return
+  fi
+
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ disable GNOME window menu Alt+Space\n'
+    printf '+ configure GNOME Alt+Space -> vicinae toggle\n'
+    return
+  fi
+
+  # GNOME reserves Alt+Space for the window menu. Release that binding so the
+  # Vicinae custom shortcut can receive it instead.
+  gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
+
+  current_keybindings="$(gsettings get "$keybindings_schema" "$keybindings_key")"
+  if [[ "$current_keybindings" != *"$keybinding_path"* ]]; then
+    if [ "$current_keybindings" = "@as []" ]; then
+      updated_keybindings="['$keybinding_path']"
+    else
+      updated_keybindings="${current_keybindings%]}, '$keybinding_path']"
+    fi
+    gsettings set "$keybindings_schema" "$keybindings_key" "$updated_keybindings"
+  fi
+
+  gsettings set "$custom_keybinding_schema" name 'Vicinae'
+  gsettings set "$custom_keybinding_schema" command 'vicinae toggle'
+  gsettings set "$custom_keybinding_schema" binding '<Alt>space'
+  printf 'Configured GNOME Alt+Space for Vicinae.\n'
+}
+
+if [ ! -f /etc/fedora-release ]; then
+  printf 'install-vicinae supports Fedora only.\n' >&2
+  exit 1
+fi
+
+install_package
+install_settings
+install_gnome_extension
+
+if [ "$enable_gnome_shortcut" -eq 1 ]; then
+  configure_gnome_shortcut
+  run systemctl --user enable --now vicinae.service
+else
+  printf 'Vicinae installed without GNOME autostart/shortcut; start it manually with: systemctl --user start vicinae.service\n'
+fi

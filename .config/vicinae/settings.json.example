@@ -2,11 +2,11 @@
   "$schema": "https://vicinae.com/schemas/config.json",
   "theme": {
     "light": {
-      "name": "deep-nord",
+      "name": "gruvbox-dark",
       "icon_theme": "auto"
     },
     "dark": {
-      "name": "deep-nord",
+      "name": "gruvbox-dark",
       "icon_theme": "auto"
     }
   },
