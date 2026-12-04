@@ -22,8 +22,9 @@ It should remain useful on minimal Linux systems and remote shells.
 
 ### Optional shared tooling
 
-Local machines may add fzf, ripgrep, bat, k9s, Ghostty, Vicinae, VS Code,
-cloud CLIs and other tools for speed and ergonomics.
+Local machines may add fzf, ripgrep, bat, k9s, Neovim, Ghostty, Vicinae, VS
+Code, cloud CLIs and other tools for speed and ergonomics. Vim stays the
+portable editor; Neovim is the local IDE.
 
 Useful generic tooling belongs in this repository and can be versioned and
 shared across machines. These tools improve the workflow but do not define the
