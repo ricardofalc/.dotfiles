@@ -1,0 +1,10 @@
+/* Gruvbox Dark Hard for Obsidian's Minimal theme; see README.md.
+   Accent: aqua #8ec07c, the prompt's path color, as hsl(104, 35%, 62%). */
+.theme-dark.minimal-gruvbox-dark {
+  --bg1: #1d2021;
+  --bg2: #1d2021;
+  --tx1: #ebdbb2;
+  --accent-h: 104;
+  --accent-s: 35%;
+  --accent-l: 62%;
+}
