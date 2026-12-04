@@ -1,0 +1,3 @@
+# Shared bat options, also used by the tmux file-picker previews.
+# List the bundled themes with: bat --list-themes
+--theme="gruvbox-dark"

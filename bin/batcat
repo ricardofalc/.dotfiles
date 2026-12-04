@@ -79,7 +79,7 @@ fallback_preview() {
     NR < start { next }
     NR > end { exit }
     target != "" && NR == target {
-      printf "\033[48;5;60m\033[38;5;231m>%6d %s\033[0m\n", NR, $0
+      printf "\033[48;5;239m\033[38;5;223m>%6d %s\033[0m\n", NR, $0
       next
     }
     { printf " %6d %s\n", NR, $0 }

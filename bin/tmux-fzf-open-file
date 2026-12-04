@@ -41,7 +41,7 @@ preview_file() {
   preview_path "$file"
 
   if bat_cmd="$(bat_command)"; then
-    "$bat_cmd" --color=always --theme='Nord' --style=numbers --line-range=:160 -- "$file" 2>/dev/null
+    "$bat_cmd" --color=always --style=numbers --line-range=:160 -- "$file" 2>/dev/null
   else
     sed -n '1,160p' -- "$file" 2>/dev/null
   fi
@@ -67,13 +67,13 @@ preview_match() {
   preview_path "$file"
 
   if bat_cmd="$(bat_command)"; then
-    "$bat_cmd" --color=always --theme='Nord' --style=numbers --highlight-line "$line" --line-range "$start:$end" -- "$file" 2>/dev/null
+    "$bat_cmd" --color=always --style=numbers --highlight-line "$line" --line-range "$start:$end" -- "$file" 2>/dev/null
   else
     awk -v start="$start" -v end="$end" -v target="$line" '
       NR < start { next }
       NR > end { exit }
       NR == target {
-        printf "\033[48;5;60m\033[38;5;231m>%6d %s\033[0m\n", NR, $0
+        printf "\033[48;5;239m\033[38;5;223m>%6d %s\033[0m\n", NR, $0
         next
       }
       { printf " %6d %s\n", NR, $0 }

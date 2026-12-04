@@ -1,5 +1,7 @@
 # Portable extension set: install this same list on work and private machines.
 # Keep this file limited to tools that are useful across both environments.
+jdinhlife.gruvbox
+jonathanharty.gruvbox-material-icon-theme
 vscodevim.vim
 mechatroner.rainbow-csv
 iuriibarlukov.cursor-column-highlight
