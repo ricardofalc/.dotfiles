@@ -3,7 +3,7 @@
 Obsidian keeps its settings inside each vault (`<vault>/.obsidian/`), so the
 installer does not touch it. The look: Obsidian's Minimal theme with its
 Gruvbox dark color scheme, plus `gruvbox-hard.css` for the same hard
-background (`#1d2021`) as the terminal and VS Code and Gruvbox aqua
+background (`#1d2021`) as the terminal and VS Code and the prompt's aqua
 (`#8ec07c`) as accent. Minimal's Gruvbox only colors the accent, unlike the
 community Gruvbox theme.
 

@@ -89,8 +89,7 @@ regenerate `lua/vscode_icons.lua` as described in
 
 Everything uses Gruvbox Dark Hard, preferring each tool's bundled theme:
 
-- Ghostty: `theme = Gruvbox Dark Hard`; the Bash prompt uses its ANSI colors
-  plus Gruvbox orange.
+- Ghostty: `theme = Gruvbox Dark Hard`; the Bash prompt uses its ANSI colors.
 - bat: bundled `gruvbox-dark`; Vim: bundled `retrobox` on Vim 9 and newer.
 - Neovim: gruvbox.nvim with `contrast = 'hard'`.
 - Vicinae: bundled `gruvbox-dark`; VS Code: the `Gruvbox Dark Hard` extension.
