@@ -4,8 +4,8 @@ if [[ -n "${BASH_VERSION:-}" ]]; then
   completion_file=""
   kubectl_binary=""
 
-  if command -v brew >/dev/null 2>&1; then
-    completion_file="$(brew --prefix)/etc/profile.d/bash_completion.sh"
+  if [ -n "${HOMEBREW_PREFIX:-}" ]; then
+    completion_file="$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
   elif [ -r /usr/share/bash-completion/bash_completion ]; then
     completion_file=/usr/share/bash-completion/bash_completion
   elif [ -r /etc/bash_completion ]; then

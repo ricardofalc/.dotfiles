@@ -56,10 +56,21 @@ kubeconfig_select() {
     return 1
   fi
 
+  # Each line is "<path relative to ~/.kube><TAB><~/.kube/ and subdirectories
+  # dimmed><file name>"; fzf shows the second field. The preview lists the
+  # file's contexts without contacting a cluster.
   if ! selected="$({
-    printf '%s\n' "$no_context"
-    find "$HOME/.kube" -path '*/cache' -prune -o \( -type f -o -type l \) -print 2>/dev/null
-  } | fzf --prompt='Kubeconfig> ' --header='Choose a kubeconfig or [No context] to clear')"; then
+    printf '%s\t%s\n' "$no_context" "$no_context"
+    find "$HOME/.kube" -path '*/cache' -prune -o \( -type f -o -type l \) -print 2>/dev/null \
+      | sed "s|^$HOME/.kube/||" | sort \
+      | awk '{
+          n = split($0, part, "/")
+          printf "%s\t\033[90m~/.kube/%s\033[0m%s\n", $0, substr($0, 1, length($0) - length(part[n])), part[n]
+        }'
+  } | fzf --ansi --delimiter='\t' --with-nth=2 --prompt='Kubeconfig> ' \
+      --header='[No context] clears the selection' \
+      --preview="[ {1} = '$no_context' ] || command kubectl config get-contexts --kubeconfig ~/.kube/{1}" \
+      --preview-window='down,40%,nowrap' | cut -f1)"; then
     return 0
   fi
 
@@ -69,6 +80,7 @@ kubeconfig_select() {
     kubeconfig_clear
     return 0
   fi
+  selected="$HOME/.kube/$selected"
 
   local context
   if ! context="$(command kubectl --kubeconfig "$selected" config current-context 2>/dev/null)" || [[ -z "$context" ]]; then
@@ -113,9 +125,9 @@ kube_namespace_select() {
 
   if ! selected="$(printf '%s\n%s\n' "$no_namespace" "$namespaces" | fzf \
     --prompt='Namespace> ' \
-    --header="Choose a namespace; current: ${KUBE_NAMESPACE:-none}" \
+    --header="Current: ${KUBE_NAMESPACE:-none}" \
     --preview="value={}; if [ \"\$value\" = \"[No namespace override]\" ]; then printf 'Use the kubeconfig context default namespace'; else kubectl get pods --namespace \"\$value\"; fi" \
-    --preview-window=right,60%,border-left)"; then
+    --preview-window='down,50%,nowrap')"; then
     return 0
   fi
 
@@ -241,3 +253,7 @@ kubectl() {
 
   return "$kubectl_status"
 }
+
+alias ks='kubeconfig_select'
+alias kns='kube_namespace_select'
+alias 'kns-'='kube_namespace_clear'

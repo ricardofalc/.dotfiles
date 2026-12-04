@@ -3,6 +3,7 @@ alias c='clear'
 alias pls='sudo !!'
 alias h='history'
 alias la='ls -AlL'
+alias ll='ls -lh'
 if command ls --color=auto >/dev/null 2>&1; then
   alias ls='ls --color=auto'
 elif command ls -G >/dev/null 2>&1; then
@@ -12,10 +13,20 @@ alias ..='cd ..'
 alias ...='cd ../..'
 
 alias grepo='cd ~/git'
+if [ -d "$HOME/obsidian" ]; then
+  alias obsidian='cd ~/obsidian'
+fi
+
 alias ff='firefox'
-firefox() {
-  command firefox "$@" & disown
-}
+if [ "$(uname -s)" = Darwin ]; then
+  firefox() {
+    open -a Firefox "$@"
+  }
+else
+  firefox() {
+    command firefox "$@" & disown
+  }
+fi
 
 ssh9090() {
   local server="$1"
