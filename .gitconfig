@@ -1,16 +1,17 @@
 # Shared Git config, linked to ~/.gitconfig by bin/install-dotfiles.
 #
 # Load order (later values win):
-#   1. This file: shared identity and defaults for every machine.
-#   2. ~/.gitconfig.local (not in this repo, see .gitconfig.local.example):
-#      machine-specific defaults, loaded through [include] at the end.
-#      It disables commit signing by default and conditionally loads:
+#   1. This file: shared identity and defaults, unsigned commits.
+#   2. Conditional includes below, which stay outside this repository:
 #      - ~/.gitconfig.github for repositories with a github.com/ricardofalc
 #        remote: SSH commit signing with the personal GitHub key.
 #      - ~/.gitconfig.work for repositories under ~/git/gitlab/ and
 #        ~/git/ado/: work identity and GPG (openpgp) signing.
+#      Git skips missing include files, so machines without them keep the
+#      defaults. See .gitconfig.local.example for their contents.
+#   3. ~/.gitconfig.local, last: optional machine-specific overrides.
 #
-# Keep signing keys, work identities and machine paths out of this file.
+# Keep signing keys and work identities out of this file.
 
 [user]
 name = ricardofalc 
@@ -55,8 +56,30 @@ email = ricardo@falchi.dev
 	sort = -committerdate
 [color]
     ui = auto
+[color "diff"]
+    # Gruvbox's normal red and green are too dark on a hard background.
+    old = brightred
+    new = brightgreen
+[color "status"]
+    added = brightgreen
+    changed = brightred
+    untracked = brightred
 [pager]
     log = true
+
+[commit]
+    gpgsign = false
+# Personal GitHub repositories, matched on the remote URL so the rule works
+# wherever the repository is cloned.
+[includeIf "hasconfig:remote.*.url:git@github.com:ricardofalc/**"]
+    path = ~/.gitconfig.github
+[includeIf "hasconfig:remote.*.url:https://github.com/ricardofalc/**"]
+    path = ~/.gitconfig.github
+# Work repositories; the trailing slash covers all nested group directories.
+[includeIf "gitdir:~/git/gitlab/"]
+    path = ~/.gitconfig.work
+[includeIf "gitdir:~/git/ado/"]
+    path = ~/.gitconfig.work
 
 [include]
     path = ~/.gitconfig.local
