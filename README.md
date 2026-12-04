@@ -59,8 +59,9 @@ Vim is the minimal editor for servers: one `.vimrc`, no plugins. Neovim
 (`.config/nvim/init.lua`, `--full` only) is the IDE. It uses the built-in
 `vim.pack` with gruvbox.nvim, nvim-treesitter, fzf-lua, which-key, nvim-tree,
 nvim-web-devicons, gitsigns and lualine. Tree-sitter parsers are compiled on
-first start with `tree-sitter-cli` and a C compiler. File icons use Ghostty's
-built-in Nerd Font symbols.
+first start with `tree-sitter-cli` and a C compiler. File and folder icons
+follow VS Code's Gruvbox Material Icon Theme, drawn with Ghostty's built-in
+Nerd Font symbols; icons the font lacks get a close substitute.
 
 Press `Space` and wait for the menu, or `Space h` for this configuration's
 shortcuts (with a link to every mapping).
@@ -73,12 +74,16 @@ shortcuts (with a link to every mapping).
 | `Space fb`, `Space fr` | open buffers, recent files |
 | `Space e`, `-` | to the file tree (`Space e` again closes it), current file in the tree; inside: `f` finds, `Tab` previews, `g?` help |
 | `]h`, `[h`, `Space gp` | next/previous change, preview it (`Space gr` undoes it) |
+| `Space gd`, `Space gD` | `git diff HEAD` of the current file or the whole repository (`q` goes back) |
+| `Space gs` | changed files, with their diff as preview |
 | `Space gb` | blame the current line |
 | `Space \|`, `Space -`, `Space x` | split right, split below, close split |
 | `Ctrl-h/j/k/l` | move between splits |
 
 Update plugins with `:lua vim.pack.update()` and commit
-`.config/nvim/nvim-pack-lock.json`.
+`.config/nvim/nvim-pack-lock.json`. After an update of the VS Code icon theme,
+regenerate `lua/vscode_icons.lua` as described in
+`.config/nvim/scripts/vscode-icons.py`.
 
 ## Theme
 
