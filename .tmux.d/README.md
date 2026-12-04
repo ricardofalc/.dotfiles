@@ -11,8 +11,9 @@ set -g @tmux_enable_wayland_clipboard 0
 
 Use `~/.tmux.after.conf` for overrides that must run after all modules.
 
-`prefix + s` opens the session tree with sessions collapsed, `prefix + w` with
-windows expanded (`+`/`-` expand and collapse): sessions bright, windows blue,
+`prefix + s` opens the session tree with sessions collapsed and no preview
+(`v` shows it), `prefix + w` with windows expanded and the preview shown
+(`+`/`-` expand and collapse): sessions bright, windows blue,
 panes aqua. `prefix + |` and `prefix + -` split side by side and below, like
 `Space |` and `Space -` in Neovim. `prefix + f` and `prefix + Ctrl-f` pick a
 repository under `~/git` (in a new window or pane) with its recent commits as
