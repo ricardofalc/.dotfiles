@@ -3,3 +3,5 @@
 /.tmux.after.conf
 /.bashrc.local
 /.vimrc.local
+.DS_Store
+__pycache__/
