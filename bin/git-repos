@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# List Git repositories under ~/git for the project pickers (tmux prefix + f,
-# Neovim Space fp). Each line is "<full path><TAB><parent dirs dimmed><name>";
+# List Git repositories under ~/git, plus its direct subdirectories (the group
+# roots), for the project pickers (tmux prefix + f, Neovim Space fp). Each line is "<full path><TAB><parent dirs dimmed><name>";
 # fzf shows the second field, the caller uses the first.
 set -euo pipefail
 
 root="$HOME/git"
-find "$root" -type d -name .git -prune -print 2>/dev/null \
-  | sed 's#/\.git$##' | sort \
+{
+  find "$root" -type d -name .git -prune -print 2>/dev/null | sed 's#/\.git$##'
+  find "$root" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null
+} | sort -u \
   | awk -v root="$root/" '{
       rel = substr($0, length(root) + 1)
       n = split(rel, part, "/")

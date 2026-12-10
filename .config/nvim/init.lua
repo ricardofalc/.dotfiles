@@ -211,7 +211,7 @@ local function projects()
   fzf.fzf_exec('git-repos', {
     prompt = 'Project> ',
     fzf_opts = { ['--ansi'] = true, ['--delimiter'] = '\t', ['--with-nth'] = '2' },
-    preview = "git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)'",
+    preview = "git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)' 2>/dev/null || ls -1 {1}",
     actions = {
       default = function(selected)
         local path = selected[1]:match('^[^\t]+')

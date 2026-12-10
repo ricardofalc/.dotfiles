@@ -11,7 +11,7 @@ fi
 pick_repo() {
     "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/git-repos" \
         | fzf --ansi --delimiter='\t' --with-nth=2 --prompt='Project> ' \
-            --preview="git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)'" \
+            --preview="git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)' 2>/dev/null || ls -1 {1}" \
             --preview-window='right,50%,<60(down,40%)' \
         | cut -f1
 }
