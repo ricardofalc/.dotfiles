@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # prefix + f: pick a Git repository under ~/git and open it in a new window.
+# --session (prefix + F) opens it in its own session named after the repository.
 # --pick prints the chosen path only; tmux-sessionizer-pane uses that.
 
 # tmux popups do not always inherit the shell's shared fzf options.
@@ -20,6 +21,12 @@ if [[ ${1:-} == --pick ]]; then
     exit 0
 fi
 
+as_session=0
+if [[ ${1:-} == --session ]]; then
+    as_session=1
+    shift
+fi
+
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
@@ -32,7 +39,16 @@ fi
 
 window_name=$(basename "$selected" | tr . _)
 
-if [[ -n $TMUX ]]; then
+if [[ $as_session -eq 1 ]]; then
+    if ! tmux has-session -t "=$window_name" 2>/dev/null; then
+        tmux new-session -d -s "$window_name" -c "$selected"
+    fi
+    if [[ -n $TMUX ]]; then
+        tmux switch-client -t "=$window_name"
+    else
+        tmux attach-session -t "=$window_name"
+    fi
+elif [[ -n $TMUX ]]; then
     tmux new-window -n "$window_name" -c "$selected"
 else
     tmux new-session -A -s "$window_name" -c "$selected"

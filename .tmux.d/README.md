@@ -15,9 +15,9 @@ Use `~/.tmux.after.conf` for overrides that must run after all modules.
 (`v` shows it), `prefix + w` with windows expanded and the preview shown
 (`+`/`-` expand and collapse): sessions bright, windows blue,
 panes aqua. `prefix + |` and `prefix + -` split side by side and below, like
-`Space |` and `Space -` in Neovim. `prefix + f` and `prefix + Ctrl-f` pick a
-repository under `~/git` (in a new window or pane) with its recent commits as
-preview. `workmux.conf` adds `prefix + b`, `G` and `B` when workmux is
+`Space |` and `Space -` in Neovim. `prefix + f`, `prefix + Ctrl-f` and
+`prefix + F` pick a repository under `~/git` (in a new window, pane or its own
+session named after the repository) with its recent commits as preview. `workmux.conf` adds `prefix + b`, `G` and `B` when workmux is
 installed.
 
 The status bar displays the selected Kubernetes context and namespace for the
