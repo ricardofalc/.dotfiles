@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+dotfiles_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+timestamp="$(date +%Y%m%d%H%M%S)"
+dry_run=0
+
+usage() {
+  cat <<'EOF'
+Usage: install-k9s [--dry-run]
+
+Install the shared Gruvbox Dark Hard K9s skin and select it globally.
+EOF
+}
+
+if [ "${1:-}" = "--dry-run" ]; then
+  dry_run=1
+  shift
+fi
+if [ "$#" -gt 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+run() {
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+if [ -n "${K9S_CONFIG_DIR:-}" ]; then
+  k9s_config_dir="$K9S_CONFIG_DIR"
+elif [ "$(uname -s)" = Darwin ]; then
+  k9s_config_dir="$HOME/Library/Application Support/k9s"
+else
+  k9s_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/k9s"
+fi
+
+skin_name=gruvbox-dark-hard
+skin_source="$dotfiles_root/.config/k9s/skins/$skin_name.yaml"
+skin_dir="$k9s_config_dir/skins"
+skin_target="$skin_dir/$skin_name.yaml"
+config_file="$k9s_config_dir/config.yaml"
+
+run mkdir -p "$skin_dir"
+
+if [ -L "$skin_target" ] && [ "$(readlink -- "$skin_target")" = "$skin_source" ]; then
+  :
+elif [ -e "$skin_target" ] || [ -L "$skin_target" ]; then
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ mv %s %s.backup.%s\n' "$skin_target" "$skin_target" "$timestamp"
+  else
+    mv -- "$skin_target" "$skin_target.backup.$timestamp"
+  fi
+  run ln -s -- "$skin_source" "$skin_target"
+else
+  run ln -s -- "$skin_source" "$skin_target"
+fi
+
+if [ -e "$config_file" ] || [ -L "$config_file" ]; then
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ update %s with ui.skin: %s\n' "$config_file" "$skin_name"
+  else
+    temp_file="$(mktemp "$k9s_config_dir/config.yaml.tmp.XXXXXX")"
+    trap 'rm -f -- "$temp_file"' EXIT
+    awk '
+      function add_skin() {
+        if (!found_ui) {
+          print "  ui:"
+          found_ui = 1
+        }
+        print "    skin: gruvbox-dark-hard"
+        found_skin = 1
+      }
+      BEGIN { in_k9s = 0; in_ui = 0; found_ui = 0; found_skin = 0 }
+      /^k9s:[[:space:]]*$/ {
+        in_k9s = 1
+        in_ui = 0
+        found_ui = 0
+        found_skin = 0
+        print
+        next
+      }
+      in_k9s && /^[^[:space:]]/ {
+        if (!found_skin) add_skin()
+        in_k9s = 0
+        in_ui = 0
+        print
+        next
+      }
+      in_k9s && /^  ui:[[:space:]]*$/ {
+        if (found_ui) next
+        found_ui = 1
+        in_ui = 1
+        print
+        next
+      }
+      in_k9s && in_ui && /^    skin:/ {
+        if (!found_skin) print "    skin: gruvbox-dark-hard"
+        found_skin = 1
+        next
+      }
+      in_k9s && in_ui && /^  [^[:space:]][^:]*:/ {
+        if (!found_skin) add_skin()
+        in_ui = 0
+      }
+      { print }
+      END {
+        if (in_k9s && !found_skin) add_skin()
+      }
+    ' "$config_file" >"$temp_file"
+
+    if ! cmp -s "$temp_file" "$config_file"; then
+      cp -p -- "$config_file" "$config_file.backup.$timestamp"
+      cp -- "$temp_file" "$config_file"
+    fi
+    rm -f -- "$temp_file"
+    trap - EXIT
+  fi
+else
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ create %s with ui.skin: %s\n' "$config_file" "$skin_name"
+  else
+    mkdir -p -- "$k9s_config_dir"
+    printf 'k9s:\n  ui:\n    skin: %s\n' "$skin_name" >"$config_file"
+    chmod 600 "$config_file"
+  fi
+fi
+
+printf 'K9s Gruvbox Dark Hard skin installed at %s\n' "$skin_target"

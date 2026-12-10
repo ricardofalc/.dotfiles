@@ -95,6 +95,8 @@ Everything uses Gruvbox Dark Hard, preferring each tool's bundled theme:
 - Vicinae: bundled `gruvbox-dark`; VS Code: the `Gruvbox Dark Hard` extension.
 - tmux and fzf: Gruvbox hex colors in `.tmux.d/theme.conf` and
   `.config/fzf/fzfrc`.
+- K9s: `.config/k9s/skins/gruvbox-dark-hard.yaml`, with dark text on highlighted
+  rows and K9s status colors.
 - OpenCode: `.config/opencode/themes/gruvbox-hard.json`, the built-in `gruvbox`
   theme with the hard background. Select it with `"theme": {"name":
   "gruvbox-hard"}` in `~/.config/opencode/cli.json`, then restart OpenCode;

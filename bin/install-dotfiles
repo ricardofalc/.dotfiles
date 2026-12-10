@@ -270,6 +270,12 @@ if [ "$install_profile" = full ]; then
   install_tmux_plugins
 fi
 
+if [ "$install_profile" = full ] && command -v k9s >/dev/null 2>&1; then
+  k9s_args=()
+  [ "$dry_run" -eq 1 ] && k9s_args+=(--dry-run)
+  "$dotfiles_root/bin/install-k9s" ${k9s_args[@]+"${k9s_args[@]}"}
+fi
+
 if [ "$install_profile" = full ] && [ "$skip_devops_tools" -eq 0 ]; then
   run "$dotfiles_root/bin/install-devops-tools"
 fi

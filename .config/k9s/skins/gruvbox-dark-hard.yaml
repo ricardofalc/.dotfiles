@@ -1,0 +1,110 @@
+# Gruvbox Dark Hard for K9s, based on the upstream skin.
+# Difference: text on highlighted (cursor, focus, button) backgrounds is dark
+# instead of white, so selections stay readable. Status colors use the bright
+# Gruvbox palette so green/red/yellow rows stand out on the dark background.
+
+foreground: &foreground "#ebdbb2"
+background: &background "#1d2021"
+dark: &dark "#1d2021"
+border: &border "#504945"
+comment: &comment "#928374"
+aqua: &aqua "#8ec07c"
+green: &green "#b8bb26"
+yellow: &yellow "#fabd2f"
+orange: &orange "#fe8019"
+purple: &purple "#d3869b"
+blue: &blue "#83a598"
+red: &red "#fb4934"
+
+k9s:
+  body:
+    fgColor: *foreground
+    bgColor: *background
+    logoColor: *blue
+  prompt:
+    fgColor: *foreground
+    bgColor: *background
+    suggestColor: *orange
+  info:
+    fgColor: *purple
+    sectionColor: *foreground
+  help:
+    fgColor: *foreground
+    bgColor: *background
+    keyColor: *purple
+    numKeyColor: *blue
+    sectionColor: *green
+  dialog:
+    fgColor: *foreground
+    bgColor: *background
+    buttonFgColor: *dark
+    buttonBgColor: *purple
+    buttonFocusFgColor: *dark
+    buttonFocusBgColor: *aqua
+    labelFgColor: *orange
+    fieldFgColor: *foreground
+  frame:
+    border:
+      fgColor: *border
+      focusColor: *aqua
+    menu:
+      fgColor: *foreground
+      keyColor: *purple
+      numKeyColor: *purple
+    crumbs:
+      fgColor: *dark
+      bgColor: *aqua
+      activeColor: *yellow
+    status:
+      newColor: *blue
+      modifyColor: *yellow
+      addColor: *green
+      pendingColor: *orange
+      errorColor: *red
+      highlightColor: *aqua
+      killColor: *purple
+      completedColor: *comment
+    title:
+      fgColor: *foreground
+      bgColor: *background
+      highlightColor: *orange
+      counterColor: *blue
+      filterColor: *purple
+  views:
+    charts:
+      bgColor: *background
+      defaultDialColors:
+        - *green
+        - *red
+      defaultChartColors:
+        - *green
+        - *red
+    table:
+      fgColor: *foreground
+      bgColor: *background
+      cursorFgColor: *dark
+      cursorBgColor: *aqua
+      markColor: *yellow
+      header:
+        fgColor: *foreground
+        bgColor: *background
+        sorterColor: *blue
+    xray:
+      fgColor: *foreground
+      bgColor: *background
+      cursorColor: *aqua
+      cursorTextColor: *dark
+      graphicColor: *blue
+      showIcons: false
+    yaml:
+      keyColor: *purple
+      colonColor: *blue
+      valueColor: *foreground
+    logs:
+      fgColor: *foreground
+      bgColor: *background
+      indicator:
+        fgColor: *dark
+        bgColor: *blue
+        toggleOnColor: *green
+        toggleOffColor: *comment
