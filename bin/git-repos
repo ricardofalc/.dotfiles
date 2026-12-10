@@ -5,10 +5,13 @@
 set -euo pipefail
 
 root="$HOME/git"
-{
-  find "$root" -type d -name .git -prune -print 2>/dev/null | sed 's#/\.git$##'
-  find "$root" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null
-} | sort -u \
+
+# Group roots first, in Gruvbox blue (#83a598, as the fzf prompt) with a trailing slash; repositories follow.
+find "$root" -mindepth 1 -maxdepth 1 -type d ! -name '.*' 2>/dev/null | sort \
+  | awk '{ n = split($0, part, "/"); printf "%s\t\033[38;2;131;165;152m%s/\033[0m\n", $0, part[n] }'
+
+find "$root" -type d -name .git -prune -print 2>/dev/null \
+  | sed 's#/\.git$##' | sort \
   | awk -v root="$root/" '{
       rel = substr($0, length(root) + 1)
       n = split(rel, part, "/")
