@@ -1,5 +1,4 @@
 {
-  "workbench.colorTheme": "Gruvbox Dark Hard",
   "workbench.iconTheme": "gruvbox-material-icon-theme",
   "workbench.colorCustomizations": {
     "cursorColumnColor": "#3c383666",
@@ -24,7 +23,6 @@
   "search.smartCase": true,
   "search.useGlobalIgnoreFiles": true,
   "explorer.compactFolders": false,
-  "workbench.editor.enablePreview": false,
   "workbench.startupEditor": "none",
   "terminal.integrated.defaultProfile.linux": "bash",
   "yaml.schemaStore.enable": true,
@@ -99,5 +97,7 @@
     "<C-k>": false
   },
   "chat.agent.thinking.collapsedTools": "off",
-  "gitlens.graph.details.location": "auto"
+  "gitlens.graph.details.location": "auto",
+  "workbench.colorTheme": "Gruvbox Dark Hard",
+  "workbench.editor.enablePreview": false
 }
