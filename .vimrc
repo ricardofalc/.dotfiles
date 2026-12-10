@@ -42,13 +42,6 @@ nnoremap <C-Up> <C-y>
 inoremap <C-Down> <C-x><C-e>
 inoremap <C-Up> <C-x><C-y>
 
-" Ctrl-Left/Right jump by word in visual mode: to the end of the word, so
-" Ctrl-Right extends the selection over one word. Raw codes cover tmux.
-xnoremap <Esc>[1;5C e
-xnoremap <Esc>[1;5D b
-xnoremap <C-Right> e
-xnoremap <C-Left> b
-
 let g:netrw_banner = 0
 let g:netrw_liststyle = 3
 nnoremap - :Explore<CR>
