@@ -49,3 +49,6 @@ alias gd='git diff'
 alias gl='git log'
 
 alias bytebitch='opencode'
+
+alias t='talosctl'
+alias tctl='talosctl'
