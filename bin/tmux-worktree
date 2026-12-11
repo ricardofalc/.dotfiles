@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Pick a linked Git worktree under ~/git (all repositories), like the repository
+# pickers of tmux-sessionizer:
+#   (default)   prefix + b:       switch to the window showing it, or open one
+#   --session   prefix + B:       open it in its own session
+#   --pane      prefix + Ctrl-b:  open it in a new pane
+
+# tmux popups do not always inherit the shell's shared fzf options.
+if [[ -z ${FZF_DEFAULT_OPTS_FILE:-} && -r $HOME/.config/fzf/fzfrc ]]; then
+    export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/fzfrc"
+fi
+
+mode=window
+case ${1:-} in
+    --session) mode=session ;;
+    --pane) mode=pane ;;
+    '') ;;
+    *) printf 'Usage: tmux-worktree [--session|--pane]\n' >&2; exit 2 ;;
+esac
+
+selected=$("$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/git-worktrees" \
+    | fzf --ansi --delimiter='\t' --with-nth=2 --prompt='Worktree> ' \
+        --preview="git -C {1} log --color=always -n 40 --format='%C(yellow)%h%C(reset) %s %C(brightblack)%cr%C(reset)' 2>/dev/null" \
+        --preview-window='right,50%,<60(down,40%)' \
+    | cut -f1)
+
+if [[ -z $selected ]]; then
+    exit 0
+fi
+
+name=$(basename "$selected" | tr . _)
+
+if [[ -z ${TMUX:-} ]]; then
+    tmux new-session -A -s "$name" -c "$selected"
+    exit 0
+fi
+
+case $mode in
+    window)
+        existing=$(tmux list-windows -F '#{window_id}'$'\t''#{pane_current_path}' \
+            | awk -F '\t' -v path="$selected" '$2 == path { print $1; exit }')
+        if [[ -n $existing ]]; then
+            tmux select-window -t "$existing"
+        else
+            tmux new-window -n "$name" -c "$selected"
+        fi
+        ;;
+    session)
+        # Worktrees of different repositories can share a name; keep them apart.
+        if tmux has-session -t "=$name" 2>/dev/null \
+            && [[ $(tmux display-message -p -t "=$name:" '#{session_path}') != "$selected" ]]; then
+            parent=$(basename "$(dirname "$selected")")
+            name="$name-${parent%__worktrees}"
+            name=$(printf '%s' "$name" | tr . _)
+        fi
+        if ! tmux has-session -t "=$name" 2>/dev/null; then
+            tmux new-session -d -s "$name" -c "$selected"
+        fi
+        tmux switch-client -t "=$name"
+        ;;
+    pane)
+        # First split is side by side; once the window is already split, stack
+        # the new pane horizontally inside the active pane.
+        if [[ $(tmux display-message -p '#{window_panes}') -gt 1 ]]; then
+            tmux split-window -v -c "$selected"
+        else
+            tmux split-window -h -c "$selected"
+        fi
+        ;;
+esac

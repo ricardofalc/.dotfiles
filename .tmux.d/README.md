@@ -17,8 +17,12 @@ Use `~/.tmux.after.conf` for overrides that must run after all modules.
 panes aqua. `prefix + |` and `prefix + -` split side by side and below, like
 `Space |` and `Space -` in Neovim. `prefix + f`, `prefix + Ctrl-f` and
 `prefix + F` pick a repository under `~/git` (in a new window, pane or its own
-session named after the repository) with its recent commits as preview. `workmux.conf` adds `prefix + b`, `G` and `B` when workmux is
-installed.
+session named after the repository) with its recent commits as preview.
+`prefix + b`, `prefix + Ctrl-b` and `prefix + B` do the same for linked Git
+worktrees of any repository under `~/git` (`bin/git-worktrees`): `b` switches to
+the window already showing the worktree or opens a new one, `Ctrl-b` opens it in
+a new pane, `B` in its own session. Worktrees are not listed by the repository
+pickers.
 
 The status bar displays the selected Kubernetes context and namespace for the
 active pane. The shell helpers set only pane-local labels; kubeconfig paths

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# List linked Git worktrees under ~/git, across all repositories, for `wt`.
+# Each line is "<full path><TAB><name repo [branch]>"; fzf shows the second field.
+# Worktrees have a ".git" file ("gitdir: <repo>/.git/worktrees/<name>"), unlike
+# repositories (a directory) and submodules (gitdir under .git/modules).
+set -euo pipefail
+
+root="$HOME/git"
+
+find "$root" -type f -name .git -not -path '*/node_modules/*' 2>/dev/null | sort \
+  | while IFS= read -r gitfile; do
+      read -r _ gitdir <"$gitfile" || continue
+      [[ "$gitdir" == */.git/worktrees/* ]] || continue
+      dir="${gitfile%/.git}"
+      branch=""
+      if [[ -r "$gitdir/HEAD" ]]; then
+        read -r head <"$gitdir/HEAD" || true
+        branch="${head#ref: refs/heads/}"
+        [[ "$head" == "$branch" ]] && branch="(detached)"
+      fi
+      # <gitdir> is <repo>/.git/worktrees/<name>; show the worktree name first
+      # so it stays visible in a narrow picker, then repository and branch.
+      repo="${gitdir%/.git/worktrees/*}"
+      printf '%s\t%s \033[90m%s\033[0m \033[38;2;131;165;152m[%s]\033[0m\n' \
+        "$dir" "${dir##*/}" "${repo##*/}" "$branch"
+    done

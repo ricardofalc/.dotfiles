@@ -38,6 +38,13 @@ tmux the current context is shown for that pane. `talosctl` is not wrapped: it
 uses `TALOSCONFIG` when set, otherwise `~/.talos/config`. Unlike `kubectl`, an
 unselected shell is not blocked.
 
+`optional/worktree.bash` provides `wt [query]`: an fzf picker over all linked
+Git worktrees under `~/git`, across every repository, that changes into the
+chosen one. The list comes from `bin/git-worktrees`, which reads the `.git`
+files of worktrees instead of running Git, so it takes well under a second. The
+tmux project picker does not list worktrees. `wt` needs `git-worktrees` in
+`PATH`, which `install-dotfiles` links into `~/.local/bin`.
+
 `kube_namespace_select` and `kube_namespace_clear` manage a shell-local
 namespace override. Both `k` and `kubectl` use that namespace unless a command
 specifies `-n`, `--namespace`, or `--all-namespaces` (`-A`). An explicit
