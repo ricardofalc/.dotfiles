@@ -31,6 +31,13 @@ blocked. K9s is not
 wrapped: it uses the selected `KUBECONFIG` when set, or defaults to
 `~/.kube/config` when unset.
 
+`optional/talosconfig.bash` provides `talosconfig_select` (alias `tcs`) and
+`talosconfig_clear`. The picker lists the top-level files in `~/.talos`, previews
+their contexts offline and exports `TALOSCONFIG` for the current shell only. In
+tmux the current context is shown for that pane. `talosctl` is not wrapped: it
+uses `TALOSCONFIG` when set, otherwise `~/.talos/config`. Unlike `kubectl`, an
+unselected shell is not blocked.
+
 `kube_namespace_select` and `kube_namespace_clear` manage a shell-local
 namespace override. Both `k` and `kubectl` use that namespace unless a command
 specifies `-n`, `--namespace`, or `--all-namespaces` (`-A`). An explicit
