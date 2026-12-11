@@ -28,6 +28,20 @@ if [[ -n "${BASH_VERSION:-}" ]]; then
   if declare -F __start_kubectl >/dev/null 2>&1; then
     complete -o default -F __start_kubectl k 2>/dev/null || true
   fi
+
+  # Same for talosctl and its short aliases (t, tctl); the generated script
+  # calls ${words[0]}, so aliases resolve to talosctl.
+  talosctl_binary="$(type -P talosctl 2>/dev/null || true)"
+  if [ -n "$talosctl_binary" ] && ! complete -p talosctl >/dev/null 2>&1; then
+    if "$talosctl_binary" completion bash >/dev/null 2>&1; then
+      source <("$talosctl_binary" completion bash)
+    fi
+  fi
+
+  if declare -F __start_talosctl >/dev/null 2>&1; then
+    complete -o default -F __start_talosctl t tctl 2>/dev/null || true
+  fi
 fi
 unset completion_file
 unset kubectl_binary
+unset talosctl_binary
