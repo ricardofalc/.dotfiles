@@ -198,6 +198,12 @@ local fzf = require('fzf-lua')
 fzf.setup({
   defaults = { git_icons = false },
   fzf_colors = true,
+  -- Search hidden paths such as .bashrc.d, like the files picker; keep .git out.
+  grep = {
+    hidden = true,
+    rg_opts = '--column --line-number --no-heading --color=always --smart-case '
+      .. "--max-columns=4096 -g '!.git' -e",
+  },
 })
 
 -- Search from the Git root, so starting Neovim in a subdirectory hides nothing.
