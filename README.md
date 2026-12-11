@@ -53,6 +53,23 @@ GNOME autostart and global shortcuts are not enabled by default;
 integration still requires installing its official browser extension in
 Chrome/Brave/Firefox.
 
+## Handy (local speech-to-text)
+
+`--full` installs Handy: on macOS the `handy` Homebrew cask (an existing manual
+install is adopted, not replaced); on Fedora `bin/install-handy`, which installs
+a pinned RPM after a sha256 check, plus `ydotool` and `wl-clipboard`. The RPM
+is pinned because GitHub's `latest` is unauthenticated; release 0.10.3 carries
+no OpenPGP signature, so update the version and hashes in the script by hand.
+Handy's own settings, history, recordings and models are never linked into this
+repository.
+
+On Fedora, `.config/handy/linux-settings.json` (Dutch, toggle mode, Shift+Insert
+paste, no post-processing) is merged into Handy's settings store once Handy has
+created it. Select Whisper Turbo or Medium in Handy first, download it, quit
+Handy and rerun the installer. `--enable-handy-gnome` additionally gives your
+user the `ydotoold` socket through a systemd drop-in (no `input` group) and
+binds Ctrl+Alt+Space to `handy --toggle-transcription`.
+
 ## Vim and Neovim
 
 Vim is the minimal editor for servers: one `.vimrc`, no plugins. Neovim

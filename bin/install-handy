@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# Install and configure Handy (local speech-to-text) on Fedora. Called by
+# install-dotfiles --full. macOS installs Handy through Homebrew instead.
+set -euo pipefail
+
+dotfiles_root="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd)"
+dry_run=0
+enable_gnome=0
+
+# Pinned release. To update: pick a release, download both RPMs and compare
+# their sha256 with the "digest" field of the GitHub release API. Releases
+# before the RPM-signing fix (#2624) carry no OpenPGP signature; the *.rpm.sig
+# files are Tauri updater signatures and cannot be checked with gpg or rpm.
+handy_version=0.10.3
+handy_sha256_x86_64=3f018419d2efa734f0a9e355c406fa3cd8f8e49a640fd8570611f5f598ce83ee
+handy_sha256_aarch64=5594751750fc1bf3066ec05919d973184bab7ae4cb3bccf29578e2590bf21644
+
+usage() {
+  cat <<'EOF'
+Usage: install-handy [--dry-run] [--enable-gnome]
+
+Install the pinned Handy RPM (sha256-verified), ydotool and wl-clipboard, and
+merge the Linux defaults from .config/handy/linux-settings.json into an
+existing Handy settings store. --enable-gnome additionally lets your user reach
+ydotoold (system service, socket owned by you) and binds Ctrl+Alt+Space to
+'handy --toggle-transcription'.
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --enable-gnome) enable_gnome=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+run() {
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+install_packages() {
+  local arch expected rpm_name url temp_dir installed
+
+  run sudo dnf install -y ydotool wl-clipboard curl
+
+  installed="$(rpm -q --qf '%{VERSION}' handy 2>/dev/null || true)"
+  if [ "$installed" = "$handy_version" ]; then
+    printf 'Handy %s is already installed.\n' "$handy_version"
+    return
+  fi
+
+  arch="$(uname -m)"
+  case "$arch" in
+    x86_64) expected="$handy_sha256_x86_64" ;;
+    aarch64) expected="$handy_sha256_aarch64" ;;
+    *) printf 'No Handy RPM is pinned for %s.\n' "$arch" >&2; return 1 ;;
+  esac
+  rpm_name="Handy-${handy_version}-1.${arch}.rpm"
+  url="https://github.com/cjpais/Handy/releases/download/v${handy_version}/${rpm_name}"
+
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ curl -fsSL %s\n' "$url"
+    printf '+ verify sha256 %s\n' "$expected"
+    printf '+ sudo dnf install -y ./%s\n' "$rpm_name"
+    return
+  fi
+
+  temp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$temp_dir"' RETURN
+  curl --fail --silent --show-error --location "$url" --output "$temp_dir/$rpm_name"
+  if ! (cd "$temp_dir" && printf '%s  %s\n' "$expected" "$rpm_name" | sha256sum --check --status); then
+    printf 'sha256 mismatch for %s; not installing.\n' "$rpm_name" >&2
+    return 1
+  fi
+  sudo dnf install -y "$temp_dir/$rpm_name"
+  trap - RETURN
+  rm -rf -- "$temp_dir"
+}
+
+merge_settings() {
+  local template="$dotfiles_root/.config/handy/linux-settings.json"
+  local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+  local store=""
+  local candidate
+
+  # Handy documents both locations; use the store it actually created.
+  for candidate in "$data_home/com.pais.handy/settings_store.json" \
+    "$config_home/com.pais.handy/settings_store.json"; do
+    if [ -f "$candidate" ]; then
+      store="$candidate"
+      break
+    fi
+  done
+
+  if [ -z "$store" ]; then
+    printf 'Handy has no settings store yet: start Handy once, pick a Whisper model (Turbo or Medium), then run this installer again.\n'
+    return
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    printf 'Warning: python3 not found; skipped merging Handy settings.\n' >&2
+    return
+  fi
+  if pgrep -x handy >/dev/null 2>&1; then
+    printf 'Warning: Handy is running and rewrites its settings on exit; quit it and run this installer again.\n' >&2
+    return
+  fi
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ merge %s into %s\n' "$template" "$store"
+    return
+  fi
+
+  python3 - "$template" "$store" <<'EOF'
+import json, os, shutil, sys, time
+
+template, store = sys.argv[1:3]
+with open(template) as f:
+    wanted = json.load(f)
+with open(store) as f:
+    data = json.load(f)
+settings = data.setdefault("settings", {})
+
+# Select a Whisper model only when it has already been downloaded.
+models = os.path.join(os.path.dirname(store), "models")
+for model_id, filename in (("turbo", "ggml-large-v3-turbo.bin"),
+                           ("medium", "whisper-medium-q4_1.bin")):
+    if os.path.isfile(os.path.join(models, filename)):
+        wanted["selected_model"] = model_id
+        break
+
+changes = {k: v for k, v in wanted.items() if settings.get(k) != v}
+if not changes:
+    print("Handy settings already match %s" % os.path.basename(template))
+    sys.exit(0)
+
+backup = "%s.backup.%s" % (store, time.strftime("%Y%m%d%H%M%S"))
+shutil.copy2(store, backup)
+settings.update(changes)
+tmp = store + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+os.replace(tmp, store)
+print("Updated Handy settings (%s); backup: %s" % (", ".join(sorted(changes)), backup))
+EOF
+}
+
+configure_ydotool() {
+  local uid gid dropin_dir="/etc/systemd/system/ydotool.service.d"
+  local env_file="$HOME/.config/environment.d/ydotool.conf"
+
+  uid="$(id -u)"
+  gid="$(id -g)"
+
+  # Fedora's ydotool.service runs ydotoold as a system service with its socket
+  # in /tmp, while the client looks in $XDG_RUNTIME_DIR (Handy issue #2079).
+  # Give the socket to this user and point the client at it. No input group.
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ sudo write %s/handy.conf: ydotoold --socket-own=%s:%s\n' "$dropin_dir" "$uid" "$gid"
+    printf '+ write %s: YDOTOOL_SOCKET=/tmp/.ydotool_socket\n' "$env_file"
+    printf '+ sudo systemctl daemon-reload; sudo systemctl enable ydotool.service; sudo systemctl restart ydotool.service\n'
+    return
+  fi
+
+  sudo mkdir -p "$dropin_dir"
+  printf '[Service]\nExecStart=\nExecStart=/usr/bin/ydotoold --socket-own=%s:%s\n' "$uid" "$gid" \
+    | sudo tee "$dropin_dir/handy.conf" >/dev/null
+  mkdir -p "$(dirname -- "$env_file")"
+  printf 'YDOTOOL_SOCKET=/tmp/.ydotool_socket\n' >"$env_file"
+  sudo systemctl daemon-reload
+  sudo systemctl enable ydotool.service
+  sudo systemctl restart ydotool.service
+  printf 'Configured ydotoold for %s:%s. Log out and in so Handy sees YDOTOOL_SOCKET.\n' "$uid" "$gid"
+}
+
+configure_gnome_shortcut() {
+  local keybindings_schema="org.gnome.settings-daemon.plugins.media-keys"
+  local keybindings_key="custom-keybindings"
+  local keybinding_path="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/handy/"
+  local custom_keybinding_schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:${keybinding_path}"
+  local current_keybindings updated_keybindings
+
+  if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'Warning: gsettings not found; bind "handy --toggle-transcription" manually.\n' >&2
+    return
+  fi
+
+  if [ "$dry_run" -eq 1 ]; then
+    printf '+ configure GNOME Ctrl+Alt+Space -> handy --toggle-transcription\n'
+    return
+  fi
+
+  current_keybindings="$(gsettings get "$keybindings_schema" "$keybindings_key")"
+  if [[ "$current_keybindings" != *"$keybinding_path"* ]]; then
+    if [ "$current_keybindings" = "@as []" ]; then
+      updated_keybindings="['$keybinding_path']"
+    else
+      updated_keybindings="${current_keybindings%]}, '$keybinding_path']"
+    fi
+    gsettings set "$keybindings_schema" "$keybindings_key" "$updated_keybindings"
+  fi
+
+  gsettings set "$custom_keybinding_schema" name 'Handy'
+  gsettings set "$custom_keybinding_schema" command 'handy --toggle-transcription'
+  gsettings set "$custom_keybinding_schema" binding '<Control><Alt>space'
+  printf 'Configured GNOME Ctrl+Alt+Space for Handy.\n'
+}
+
+if [ ! -f /etc/fedora-release ]; then
+  printf 'install-handy supports Fedora only.\n' >&2
+  exit 1
+fi
+
+install_packages
+merge_settings
+
+if [ "$enable_gnome" -eq 1 ]; then
+  configure_ydotool
+  configure_gnome_shortcut
+else
+  printf 'Handy installed without ydotool access or GNOME shortcut; rerun with --enable-gnome (install-dotfiles: --enable-handy-gnome).\n'
+fi

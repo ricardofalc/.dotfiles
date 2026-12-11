@@ -8,6 +8,7 @@ dry_run=0
 skip_shell_change=0
 skip_devops_tools=0
 enable_vicinae_gnome_shortcut=0
+enable_handy_gnome=0
 install_profile=full
 profile_explicit=0
 
@@ -25,6 +26,7 @@ Options:
   --skip-devops-tools   Do not run bin/install-devops-tools
   --enable-vicinae-gnome-shortcut
                         Opt in to the experimental GNOME Vicinae shortcut
+  --enable-handy-gnome  Opt in to ydotoold access and the GNOME Handy shortcut
   -h, --help            Show this help
 EOF
 }
@@ -51,6 +53,7 @@ while [ "$#" -gt 0 ]; do
     --no-shell-change) skip_shell_change=1 ;;
     --skip-devops-tools) skip_devops_tools=1 ;;
     --enable-vicinae-gnome-shortcut) enable_vicinae_gnome_shortcut=1 ;;
+    --enable-handy-gnome) enable_handy_gnome=1 ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -117,6 +120,8 @@ install_homebrew_packages() {
   run brew install bash bash-completion@2 git tmux fzf ripgrep bat vim neovim tree-sitter-cli rsync shellcheck
   run brew install raine/workmux/workmux
   run brew install --cask ghostty
+  # --adopt takes over an existing manual /Applications/Handy.app.
+  run brew install --cask --adopt handy
 }
 
 install_fedora_packages() {
@@ -264,6 +269,10 @@ elif [ "$install_profile" = full ]; then
   [ "$dry_run" -eq 1 ] && vicinae_args+=(--dry-run)
   [ "$enable_vicinae_gnome_shortcut" -eq 1 ] && vicinae_args+=(--enable-gnome-shortcut)
   "$dotfiles_root/bin/install-vicinae" ${vicinae_args[@]+"${vicinae_args[@]}"}
+  handy_args=()
+  [ "$dry_run" -eq 1 ] && handy_args+=(--dry-run)
+  [ "$enable_handy_gnome" -eq 1 ] && handy_args+=(--enable-gnome)
+  "$dotfiles_root/bin/install-handy" ${handy_args[@]+"${handy_args[@]}"}
 fi
 
 if [ "$install_profile" = full ]; then

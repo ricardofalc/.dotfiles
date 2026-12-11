@@ -1,0 +1,7 @@
+{
+  "selected_language": "nl",
+  "shortcut_activation": "toggle",
+  "paste_method": "shift_insert",
+  "typing_tool": "ydotool",
+  "post_process_enabled": false
+}
