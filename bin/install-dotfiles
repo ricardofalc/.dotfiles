@@ -118,7 +118,6 @@ install_homebrew_packages() {
 
   # bash-completion@2: the old bash-completion formula is v1, written for Bash 3.
   run brew install bash bash-completion@2 git tmux fzf ripgrep bat vim neovim tree-sitter-cli rsync shellcheck
-  run brew install raine/workmux/workmux
   run brew install --cask ghostty
   # --adopt takes over an existing manual /Applications/Handy.app.
   run brew install --cask --adopt handy
@@ -242,7 +241,6 @@ if [ "$install_profile" = full ]; then
     .config/ghostty/config.ghostty \
     .config/fzf/fzfrc \
     .config/bat/config \
-    .config/workmux/config.yaml \
     .config/opencode/themes/gruvbox-hard.json; do
     link_entry "$entry"
   done
