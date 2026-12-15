@@ -131,6 +131,9 @@ require('nvim-web-devicons').setup({
 require('nvim-tree').setup({
   update_focused_file = { enable = true },
   sync_root_with_cwd = true,
+  -- The window picker labels splits in their statusline, which lualine's
+  -- globalstatus removes. Files open in the previous window instead.
+  actions = { open_file = { window_picker = { enable = false } } },
   -- The live filter only searches expanded folders, so f searches the whole
   -- repository with the file picker instead.
   on_attach = function(bufnr)
