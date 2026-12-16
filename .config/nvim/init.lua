@@ -329,4 +329,9 @@ local function shortcuts()
 end
 vim.keymap.set('n', '<leader>h', shortcuts, { desc = 'Shortcuts' })
 
+-- Replace similar text in the file: type the new text and press Enter. The
+-- command asks per match (y/n/a/q); remove the c flag to replace without asking.
+vim.keymap.set('n', '<leader>r', [[:%s/\<<C-r><C-w>\>//gc<Left><Left><Left>]], { desc = 'Replace word in file' })
+vim.keymap.set('x', '<leader>r', [["zy:%s/\V<C-r>=escape(@z,'/\')<CR>//gc<Left><Left><Left>]], { desc = 'Replace selection in file' })
+
 vim.keymap.set('n', '<Esc>', '<Cmd>nohlsearch<CR>')
