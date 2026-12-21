@@ -20,23 +20,29 @@ keeps its own up-arrow history; new shells load the combined file. The file is
 capped at 50,000 lines. Commands that start with a space are not saved.
 
 `optional/kubeconfig.bash` provides `kubeconfig_select` and `kubeconfig_clear` for
-choosing a kubeconfig in the current shell. In tmux, the selected context is
-shown for that pane only. `kubectl` requires a selected kubeconfig unless an
+choosing a kubeconfig in the current shell. The picker lists every context of
+every file in `~/.kube`; the file's own `current-context` is not needed. The
+choice sets `KUBECONFIG` and `KUBE_CONTEXT`, and the `kubectl` function adds
+`--context` for this shell only. In tmux, the selected context is shown for
+that pane only. `kubectl` requires a selected kubeconfig unless an
 explicit `--context` or `--kubeconfig` is provided. `--context` uses
 `~/.kube/config` for that command, even when another file is selected; an
 explicit `--kubeconfig` takes precedence. Both `--flag value` and `--flag=value`
 are supported. These one-command overrides leave the shell selection and its
 tmux labels unchanged. Without a selection or explicit target, commands remain
 blocked. K9s is not
-wrapped: it uses the selected `KUBECONFIG` when set, or defaults to
-`~/.kube/config` when unset.
+wrapped: it uses the selected `KUBECONFIG` (not `KUBE_CONTEXT`) when set, or
+defaults to `~/.kube/config` when unset.
 
 `optional/talosconfig.bash` provides `talosconfig_select` (alias `tcs`) and
-`talosconfig_clear`. The picker lists the top-level files in `~/.talos`, previews
-their contexts offline and exports `TALOSCONFIG` for the current shell only. In
-tmux the current context is shown for that pane. `talosctl` is not wrapped: it
-uses `TALOSCONFIG` when set, otherwise `~/.talos/config`. Unlike `kubectl`, an
-unselected shell is not blocked.
+`talosconfig_clear`. The picker lists every context of the top-level files in
+`~/.talos`, so a file with one context and a file with many both work, and
+previews them offline. It exports `TALOSCONFIG` for the current shell only; for a
+file with several contexts it also sets `TALOSCONTEXT`, which a small `talosctl`
+function turns into `--context` for this shell, leaving the file's own current
+context unchanged (an explicit `--context` still wins). In tmux the selected
+context is shown for that pane. Without a selection `talosctl` uses
+`~/.talos/config`. Unlike `kubectl`, an unselected shell is not blocked.
 
 `optional/worktree.bash` provides `wt [query]`: an fzf picker over all linked
 Git worktrees under `~/git`, across every repository, that changes into the

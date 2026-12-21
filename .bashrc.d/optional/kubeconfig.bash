@@ -18,6 +18,9 @@ __dotfiles_kubeconfig_sync_tmux() {
     command tmux set-option -p -u -t "$TMUX_PANE" @kube_context >/dev/null 2>&1 || true
   else
     if [[ -z "$context" ]]; then
+      context="${KUBE_CONTEXT:-}"
+    fi
+    if [[ -z "$context" ]]; then
       context="$(command kubectl config current-context 2>/dev/null)" || context=""
     fi
 
@@ -42,9 +45,14 @@ __dotfiles_kubeconfig_sync_tmux() {
   command tmux refresh-client -S >/dev/null 2>&1 || true
 }
 
+# Lists the context names of a kubeconfig file; reads the file only.
+__dotfiles_kubeconfig_contexts() {
+  command kubectl --kubeconfig "$1" config get-contexts -o name 2>/dev/null
+}
+
 kubeconfig_select() {
   local no_context="[No context]"
-  local selected
+  local selected context
 
   if ! command -v fzf >/dev/null 2>&1; then
     printf 'kubeconfig_select: fzf is required.\n' >&2
@@ -56,46 +64,45 @@ kubeconfig_select() {
     return 1
   fi
 
-  # Each line is "<path relative to ~/.kube><TAB><~/.kube/ and subdirectories
-  # dimmed><file name>"; fzf shows the second field. The preview lists the
-  # file's contexts without contacting a cluster.
+  # One line per context: "<file relative to ~/.kube><TAB><context><TAB>
+  # <context> and the dimmed file path>"; fzf shows the third field. Files
+  # without contexts (not kubeconfigs) are skipped, and the file's own
+  # current-context is not needed.
+  local file name
   if ! selected="$({
-    printf '%s\t%s\n' "$no_context" "$no_context"
-    find "$HOME/.kube" -path '*/cache' -prune -o \( -type f -o -type l \) -print 2>/dev/null \
-      | sed "s|^$HOME/.kube/||" | sort \
-      | awk '{
-          n = split($0, part, "/")
-          printf "%s\t\033[90m~/.kube/%s\033[0m%s\n", $0, substr($0, 1, length($0) - length(part[n])), part[n]
-        }'
-  } | fzf --ansi --delimiter='\t' --with-nth=2 --prompt='Kubeconfig> ' \
+    printf '%s\t%s\t%s\n' "$no_context" "" "$no_context"
+    while IFS= read -r file; do
+      while IFS= read -r name; do
+        printf '%s\t%s\t%s \033[90m(~/.kube/%s)\033[0m\n' "$file" "$name" "$name" "$file"
+      done < <(__dotfiles_kubeconfig_contexts "$HOME/.kube/$file")
+    done < <(find "$HOME/.kube" -path '*/cache' -prune -o \( -type f -o -type l \) -print 2>/dev/null \
+      | sed "s|^$HOME/.kube/||" | sort)
+  } | fzf --ansi --delimiter='\t' --with-nth=3 --prompt='Kubeconfig> ' \
       --header='[No context] clears the selection' \
       --preview="[ {1} = '$no_context' ] || command kubectl config get-contexts --kubeconfig ~/.kube/{1}" \
-      --preview-window='down,40%,nowrap' | cut -f1)"; then
+      --preview-window='down,40%,nowrap')"; then
     return 0
   fi
 
   [[ -n "$selected" ]] || return 0
+  file="$(cut -f1 <<<"$selected")"
+  context="$(cut -f2 <<<"$selected")"
 
-  if [[ "$selected" == "$no_context" ]]; then
+  if [[ "$file" == "$no_context" ]]; then
     kubeconfig_clear
     return 0
   fi
-  selected="$HOME/.kube/$selected"
-
-  local context
-  if ! context="$(command kubectl --kubeconfig "$selected" config current-context 2>/dev/null)" || [[ -z "$context" ]]; then
-    printf 'kubeconfig_select: could not read a current context from %s.\n' "$selected" >&2
-    return 1
-  fi
 
   unset KUBE_NAMESPACE
-  export KUBECONFIG="$selected"
+  export KUBECONFIG="$HOME/.kube/$file"
+  export KUBE_CONTEXT="$context"
   __dotfiles_kubeconfig_sync_tmux "$context"
   printf 'Kubernetes context set to %s.\n' "$context"
 }
 
 kubeconfig_clear() {
   unset KUBECONFIG
+  unset KUBE_CONTEXT
   unset KUBE_NAMESPACE
   __dotfiles_kubeconfig_sync_tmux
   printf 'Kubernetes context cleared for this shell.\n'
@@ -195,16 +202,17 @@ kubectl() {
     elif [[ -z "${KUBECONFIG:-}" ]]; then
       # Never fall back to the default kubeconfig for implicit completion.
       KUBECONFIG=/dev/null command kubectl "$completion_command" "$@"
-    elif [[ -n "${KUBE_NAMESPACE:-}" && "${__dotfiles_last_kubeconfig:-$KUBECONFIG}" == "$KUBECONFIG" ]] \
-      && ! __dotfiles_kube_has_namespace "$@"; then
-      case "${1:-}" in
-        config|completion|version)
-          command kubectl "$completion_command" "$@" ;;
-        *)
-          command kubectl "$completion_command" --namespace "$KUBE_NAMESPACE" "$@" ;;
-      esac
     else
-      command kubectl "$completion_command" "$@"
+      local completion_args=()
+      [[ -n "${KUBE_CONTEXT:-}" ]] && completion_args+=(--context "$KUBE_CONTEXT")
+      if [[ -n "${KUBE_NAMESPACE:-}" && "${__dotfiles_last_kubeconfig:-$KUBECONFIG}" == "$KUBECONFIG" ]] \
+        && ! __dotfiles_kube_has_namespace "$@"; then
+        case "${1:-}" in
+          config|completion|version) ;;
+          *) completion_args+=(--namespace "$KUBE_NAMESPACE") ;;
+        esac
+      fi
+      command kubectl "$completion_command" "${completion_args[@]}" "$@"
     fi
     return $?
   fi
@@ -236,17 +244,20 @@ kubectl() {
     explicit_namespace=1
   fi
 
-  local kubectl_status=0
+  # The context chosen with kubeconfig_select applies to this shell only.
+  local kubectl_args=()
+  [[ -n "${KUBE_CONTEXT:-}" ]] && kubectl_args+=(--context "$KUBE_CONTEXT")
   if [[ -n "${KUBE_NAMESPACE:-}" && "$explicit_namespace" -eq 0 && "$namespace_command" -eq 1 ]]; then
-    command kubectl --namespace "$KUBE_NAMESPACE" "$@" || kubectl_status=$?
-  else
-    command kubectl "$@" || kubectl_status=$?
+    kubectl_args+=(--namespace "$KUBE_NAMESPACE")
   fi
+
+  local kubectl_status=0
+  command kubectl "${kubectl_args[@]}" "$@" || kubectl_status=$?
 
   # A config command may have changed the active context in the selected file.
   if [[ "${1:-}" == config ]]; then
     if [[ "${2:-}" == use-context && "$kubectl_status" -eq 0 ]]; then
-      unset KUBE_NAMESPACE
+      unset KUBE_NAMESPACE KUBE_CONTEXT
     fi
     __dotfiles_kubeconfig_sync_tmux
   fi
