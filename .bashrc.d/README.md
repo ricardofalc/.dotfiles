@@ -44,6 +44,12 @@ context unchanged (an explicit `--context` still wins). In tmux the selected
 context is shown for that pane. Without a selection `talosctl` uses
 `~/.talos/config`. Unlike `kubectl`, an unselected shell is not blocked.
 
+`optional/repo.bash` provides `repo [dir]`: an fzf picker over the Git
+repositories under `dir` (default: the current directory) that changes into the
+chosen one. Directories named in `~/.config/git-repos/skip` (one name relative
+to `~/git` per line, local only) stay visible as a group root in `prefix + f` and
+`Space fp` but their repositories are not listed there; `repo` still finds them.
+
 `optional/worktree.bash` provides `wt [query]`: an fzf picker over all linked
 Git worktrees under `~/git`, across every repository, that changes into the
 chosen one. The list comes from `bin/git-worktrees`, which reads the `.git`
